@@ -1,0 +1,49 @@
+name: 'lifecycle_marketing'
+version: '0.1.0'
+config-version: 2
+
+profile: 'lifecycle_marketing'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+  - "logs"
+
+vars:
+  run_date: ""
+  reactivation_min_days_since_login: 30
+  reactivation_search_lookback_days: 90
+  reactivation_min_searches: 3
+  reactivation_use_ml_scores: false
+  reactivation_default_ml_threshold: 0.3
+  reactivation_segment: "default"
+
+models:
+  lifecycle_marketing:
+    bronze:
+      +materialized: view
+      +schema: bronze
+    silver:
+      +materialized: view
+      +schema: silver
+    gold:
+      +materialized: table
+      +schema: gold
+      +tags: ["audience"]
+
+seeds:
+  lifecycle_marketing:
+    +schema: ref
+    segment_thresholds:
+      +column_types:
+        segment: string
+        ml_model_name: string
+        threshold: numeric

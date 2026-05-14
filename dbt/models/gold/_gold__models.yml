@@ -1,0 +1,56 @@
+version: 2
+
+models:
+  - name: audience_sms_reactivation
+    description: >
+      Renters eligible for an SMS reactivation campaign as of `as_of_date`.
+      Replaces the prior manual analyst workflow. Each row is one renter to
+      send to. When `reactivation_use_ml_scores` is true, the audience is
+      additionally filtered by the configured segment threshold.
+    config:
+      contract:
+        enforced: false
+    columns:
+      - name: renter_id
+        description: Unique renter identifier.
+        tests:
+          - not_null
+          - unique
+      - name: email
+        description: Renter email (informational — channel is SMS for this audience).
+      - name: phone
+        description: Phone number for SMS send.
+        tests:
+          - not_null
+      - name: last_login
+        description: Timestamp of the renter's last login.
+        tests:
+          - not_null
+      - name: search_count
+        description: Number of search events in the lookback window.
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 3
+              inclusive: true
+      - name: days_since_login
+        description: Whole days between last_login and as_of_date.
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 31
+              inclusive: true
+      - name: as_of_date
+        description: Run anchor date — the campaign was built relative to this date.
+        tests:
+          - not_null
+      - name: segment
+        description: Segment label that selected the ML threshold (default = 'default').
+        tests:
+          - not_null
+      - name: predicted_conversion_probability
+        description: ML-scored conversion likelihood (NULL when ML gating is disabled).
+      - name: model_version
+        description: ML model version that produced the score (NULL when ML gating is disabled).
+      - name: applied_threshold
+        description: The threshold used to admit this renter. Persisted for auditability.

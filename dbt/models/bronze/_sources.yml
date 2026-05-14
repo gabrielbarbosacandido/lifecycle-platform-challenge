@@ -1,0 +1,110 @@
+version: 2
+
+sources:
+  - name: raw_marketplace
+    description: >
+      Raw warehouse tables landed from the production marketplace. The lifecycle
+      marketing pipeline only reads — it never writes back to these.
+    database: "{{ env_var('GCP_PROJECT_ID', 'lifecycle-marketing-dev') }}"
+    schema: "{{ env_var('RAW_DATASET', 'raw_marketplace') }}"
+
+    freshness:
+      warn_after: { count: 6, period: hour }
+      error_after: { count: 24, period: hour }
+
+    tables:
+      - name: renter_activity
+        description: Behavioral events from web/iOS/Android clients.
+        loaded_at_field: event_timestamp
+        columns:
+          - name: renter_id
+            description: Renter identifier. Should not be null for authenticated events.
+            tests:
+              - not_null
+          - name: event_type
+            description: One of page_view, search, application_start, application_complete, lease_signed.
+            tests:
+              - not_null
+              - accepted_values:
+                  values: ['page_view', 'search', 'application_start', 'application_complete', 'lease_signed']
+          - name: event_timestamp
+            tests:
+              - not_null
+          - name: property_id
+          - name: channel
+            tests:
+              - accepted_values:
+                  values: ['web', 'ios', 'android']
+          - name: utm_source
+
+      - name: renter_profiles
+        description: Slowly changing renter profile dimension. One row per renter (latest snapshot).
+        loaded_at_field: created_at
+        freshness:
+          warn_after: { count: 12, period: hour }
+          error_after: { count: 48, period: hour }
+        columns:
+          - name: renter_id
+            tests:
+              - not_null
+              - unique
+          - name: email
+          - name: phone
+          - name: last_login
+          - name: subscription_status
+            tests:
+              - accepted_values:
+                  values: ['active', 'churned', 'never_subscribed']
+          - name: sms_consent
+          - name: email_consent
+          - name: dnd_until
+          - name: created_at
+            tests:
+              - not_null
+
+      - name: suppression_list
+        description: Renters excluded from outbound messaging.
+        loaded_at_field: suppressed_at
+        freshness:
+          warn_after: { count: 12, period: hour }
+          error_after: { count: 48, period: hour }
+        columns:
+          - name: renter_id
+            tests:
+              - not_null
+          - name: suppression_reason
+            tests:
+              - accepted_values:
+                  values: ['unsubscribed', 'bounced', 'complained', 'dnc_registry']
+          - name: suppressed_at
+            tests:
+              - not_null
+
+  - name: ml_predictions
+    description: Daily renter-level conversion-probability scores produced by the DS team.
+    database: "{{ env_var('GCP_PROJECT_ID', 'lifecycle-marketing-dev') }}"
+    schema: "{{ env_var('ML_DATASET', 'ml_predictions') }}"
+    freshness:
+      warn_after: { count: 6, period: hour }
+      error_after: { count: 24, period: hour }
+    tables:
+      - name: renter_send_scores
+        description: One row per renter per scoring run.
+        loaded_at_field: scored_at
+        columns:
+          - name: renter_id
+            tests:
+              - not_null
+          - name: predicted_conversion_probability
+            tests:
+              - not_null
+              - dbt_utils.accepted_range:
+                  min_value: 0
+                  max_value: 1
+                  inclusive: true
+          - name: model_version
+            tests:
+              - not_null
+          - name: scored_at
+            tests:
+              - not_null

@@ -1,0 +1,96 @@
+[tool.poetry]
+name = "lifecycle-platform"
+version = "0.1.0"
+description = "Automated SMS reactivation pipeline — dbt (BigQuery) + Airflow 3"
+authors = ["Lifecycle Marketing Platform"]
+readme = "README.md"
+packages = [{ include = "lifecycle", from = "src" }]
+
+[tool.poetry.dependencies]
+python = ">=3.11,<3.13"
+apache-airflow = "3.0.6"
+apache-airflow-providers-google = "^11.0.0"
+apache-airflow-providers-slack = "^9.0.0"
+apache-airflow-providers-postgres = "^6.0.0"
+apache-airflow-providers-cncf-kubernetes = "^10.0.0"
+astronomer-cosmos = "^1.11.0"
+dbt-core = "^1.9.0"
+dbt-bigquery = "^1.9.0"
+google-cloud-bigquery = "^3.27.0"
+requests = "^2.32.0"
+pyyaml = "^6.0.2"
+tenacity = "^9.0.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.3.0"
+pytest-cov = "^5.0.0"
+pytest-mock = "^3.14.0"
+freezegun = "^1.5.0"
+responses = "^0.25.0"
+ruff = "^0.7.0"
+mypy = "^1.13.0"
+sqlfluff = "^3.2.0"
+sqlfluff-templater-dbt = "^3.2.0"
+pre-commit = "^4.0.0"
+
+[build-system]
+requires = ["poetry-core>=1.8.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "--strict-config",
+    "--cov=lifecycle",
+    "--cov-report=term-missing",
+    "--cov-report=xml",
+]
+markers = [
+    "integration: tests that hit a real warehouse/ESP (skipped by default)",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["src/lifecycle"]
+omit = ["*/tests/*", "*/__init__.py"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "dags"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "SIM", "RET", "PT"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011"]
+"dags/*" = ["E402"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_ignores = true
+files = ["src/lifecycle"]
+
+[[tool.mypy.overrides]]
+module = ["airflow.*", "cosmos.*", "google.*"]
+ignore_missing_imports = true
+
+[tool.sqlfluff.core]
+dialect = "bigquery"
+templater = "dbt"
+exclude_rules = "L034"
+
+[tool.sqlfluff.templater.dbt]
+project_dir = "./dbt"
+profiles_dir = "./dbt"

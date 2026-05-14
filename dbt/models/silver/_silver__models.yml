@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: stg_renter_activity
+    description: Deduplicated, typed renter behavioral events.
+    columns:
+      - name: renter_id
+        tests: [not_null]
+      - name: event_type
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['page_view', 'search', 'application_start', 'application_complete', 'lease_signed']
+      - name: event_timestamp
+        tests: [not_null]
+      - name: event_date
+        tests: [not_null]
+
+  - name: stg_renter_profiles
+    description: One row per renter (latest snapshot) with normalized contact fields.
+    columns:
+      - name: renter_id
+        tests: [not_null, unique]
+      - name: subscription_status
+        tests:
+          - accepted_values:
+              values: ['active', 'churned', 'never_subscribed']
+      - name: sms_consent
+        tests: [not_null]
+      - name: email_consent
+        tests: [not_null]
+      - name: is_contactable_sms
+        tests: [not_null]
+
+  - name: stg_suppression_list
+    description: One row per suppressed renter, latest suppression event.
+    columns:
+      - name: renter_id
+        tests: [not_null, unique]
+      - name: suppression_reason
+        tests:
+          - accepted_values:
+              values: ['unsubscribed', 'bounced', 'complained', 'dnc_registry']
+      - name: suppressed_at
+        tests: [not_null]
+
+  - name: stg_renter_send_scores
+    description: Latest ML conversion-probability score per (renter, model_version).
+    columns:
+      - name: renter_id
+        tests: [not_null]
+      - name: predicted_conversion_probability
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 1
+              inclusive: true
+      - name: model_version
+        tests: [not_null]
+      - name: scored_at
+        tests: [not_null]

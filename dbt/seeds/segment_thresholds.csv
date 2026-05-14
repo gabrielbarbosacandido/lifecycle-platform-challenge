@@ -1,0 +1,4 @@
+segment,ml_model_name,threshold
+default,reactivation_v1,0.30
+high_value_renters,reactivation_v1,0.20
+new_market_renters,new_market_v1,0.45
